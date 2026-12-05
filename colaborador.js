@@ -51,7 +51,8 @@ function mostrarHistorico() {
   const lista = [...todas.values()].sort((a, b) => (b.criado?.seconds ?? Infinity) - (a.criado?.seconds ?? Infinity));
   $('historico').replaceChildren(...lista.map(t => {
     const bloco = document.createElement('details'), titulo = document.createElement('summary');
-    titulo.textContent = `${dataBr(t.tData)} - ${t.status} - ${t.sNome} / ${t.tNome}`;
+    const icone = { Aprovada: '✅', Recusada: '❌' }[t.status] || '⏳';
+    titulo.textContent = `${icone} ${t.status.toUpperCase()} - troca em ${dataBr(t.tData)} - ${t.sNome} / ${t.tNome}`;
     bloco.append(titulo, ...[
       ['Protocolo', t.id], ['Registrada em', hora(t.criado)], ['Status', t.status],
       ['Analisada por', t.analisadoPor || '-'], ['Analisada em', hora(t.analisadoEm) || '-'],

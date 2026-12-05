@@ -138,9 +138,9 @@ function desenhar() {
     `${t.sNome} | Mat. ${t.sMat} | CPF ${cpfDe(t.sMat)} | ${t.sPosto}`,
     `${dataBr(t.sData)} - ${t.motivo}`,
     `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | ${dataBr(t.tData)}`,
-    `Solicitante: ${t.sSup} | Substituto: ${t.tSup} | Confirmada em ${hora(t.criado)}`,
+    `Supervisor do solicitante: ${t.sSup} | Supervisor do substituto: ${t.tSup} | Confirmada em ${hora(t.criado)}`,
     t.analisadoPor ? `${t.status} por ${t.analisadoPor} em ${hora(t.analisadoEm)}` : t.status,
-    [['Aprovar', 'ok', 'Aprovada'], ['Recusar', 'del', 'Recusada']].map(([rotulo, classe, status]) =>
+    (t.status === 'Pendente' ? [['Aprovar', 'ok', 'Aprovada'], ['Recusar', 'del', 'Recusada']] : []).map(([rotulo, classe, status]) =>
       botao(rotulo, classe + ' noprint', () => updateDoc(doc(db, 'trocas', t.id),
         { status, analisadoPor: auth.currentUser.email, analisadoEm: serverTimestamp() }).catch(falhou)))
   ]));

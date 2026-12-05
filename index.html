@@ -29,7 +29,11 @@
 <div id="area" class="hide">
 <div class="card">
   <strong id="eu"></strong>
-  <div class="row"><button type="button" id="trocarSenha" class="sec">Alterar senha</button><button type="button" id="sair" class="sec">Sair</button></div>
+  <div class="row"><button type="button" id="sair" class="sec">Sair</button></div>
+</div>
+<div class="card">
+  <h2>Meu histórico de trocas</h2>
+  <div id="historico"></div>
 </div>
 <form id="fTroca" class="card" autocomplete="off">
   <h2>Solicitação de troca</h2>
@@ -54,10 +58,7 @@
   <label style="margin-top:14px"><input type="checkbox" id="liberada" required style="width:auto"> Confirmo que os supervisores selecionados liberaram esta troca</label>
   <div class="row"><button>Enviar solicitação</button><button type="reset" class="sec">Limpar</button></div>
 </form>
-<div class="card">
-  <h2>Meu histórico de trocas</h2>
-  <div id="historico"></div>
-</div>
+<div class="row"><button type="button" id="trocarSenha" class="sec">Mudar minha senha (opcional)</button></div>
 </div>
 </main>
 <script type="module" src="colaborador.js"></script>
