@@ -4,7 +4,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPe
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { doc, getDoc, setDoc, collection, onSnapshot, runTransaction, updateDoc, serverTimestamp, query, orderBy }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { app, db, $, vazio, opcoes, simples, emailDe } from "./comum.js";
+import { app, db, $, vazio, opcoes, simples, emailDe, aviso, confirmar, pedir } from "./comum.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const auth = getAuth(app);
@@ -33,12 +33,20 @@ function botao(texto, classe, acao) {
 function tabela(id, cab, linhas) {
   const t = $(id);
   t.replaceChildren();
+  if (id === 'tabSol' || id === 'tabColab') t.className = 'cartoes';
   [cab, ...linhas].forEach(l => {
     const r = t.insertRow();
-    l.forEach(c => { const td = r.insertCell(); Array.isArray(c) ? td.append(...c) : td.textContent = c; });
+    l.forEach((c, i) => {
+      const td = r.insertCell();
+      td.dataset.label = cab[i];
+      Array.isArray(c) ? td.append(...c) : td.textContent = c;
+    });
   });
 }
-const falhou = x => { console.error(x); alert(x.message); };
+const falhou = x => {
+  console.error(x);
+  aviso(x.code === 'permission-denied' ? 'Sem permissão. Confira as regras do Firebase.' : x.message, 'erro');
+};
 
 // Altera as listas públicas (e, se preciso, o cadastro privado) de uma só vez
 async function alterar(fn) {
@@ -83,13 +91,13 @@ async function gerarAcesso(c) {
   return senha;
 }
 const motivoErro = x => x.code === 'auth/email-already-in-use'
-  ? 'já existe login. Para gerar nova senha, exclua o usuário no Firebase Authentication antes.'
+  ? 'esta matrícula já tem um login no Firebase Authentication.'
   : x.message;
 async function criarAcesso(c) {
   try {
     const senha = await gerarAcesso(c);
-    prompt('Anote e entregue a ' + c.nome + '. Usuário: ' + c.mat + '. Senha provisória (não será mostrada de novo):', senha);
-  } catch (x) { console.error(x); alert('Acesso não criado: ' + motivoErro(x)); }
+    await pedir('Anote e entregue a ' + c.nome + '.\nUsuário: ' + c.mat + '\nSenha provisória (não será mostrada de novo):', 'text', senha);
+  } catch (x) { console.error(x); aviso('Acesso não criado: ' + motivoErro(x), 'erro'); }
 }
 function baixar(nome, linhas) {
   const cel = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
@@ -99,10 +107,10 @@ function baixar(nome, linhas) {
   a.click();
 }
 $('gerarPendentes').onclick = async () => {
-  if (!comAcesso) return alert('Aguarde o carregamento dos dados.');
+  if (!comAcesso) return aviso('Aguarde o carregamento dos dados.');
   const pendentes = colabs.filter(c => !comAcesso.has(c.mat));
-  if (!pendentes.length) return alert('Todos os colaboradores já têm acesso.');
-  if (!confirm('Gerar acesso para ' + pendentes.length + ' colaborador(es)?')) return;
+  if (!pendentes.length) return aviso('Todos os colaboradores já têm acesso.');
+  if (!await confirmar('Gerar acesso para ' + pendentes.length + ' colaborador(es)?')) return;
   $('gerarPendentes').disabled = true;
   const linhas = [], erros = [];
   for (const c of pendentes) {
@@ -111,28 +119,28 @@ $('gerarPendentes').onclick = async () => {
   }
   if (linhas.length) baixar('acessos_provisorios.csv', [['Nome', 'Usuario', 'Senha provisoria'], ...linhas]);
   $('gerarPendentes').disabled = false;
-  alert(linhas.length + ' acesso(s) criado(s).' + (erros.length ? '\nNão criados:\n' + erros.join('\n') : ''));
+  aviso(linhas.length + ' acesso(s) criado(s).' + (erros.length ? '\nNão criados:\n' + erros.join('\n') : ''));
 };
 
 function desenhar() {
   const cs = [...colabs].sort((a, b) => a.nome.localeCompare(b.nome));
   opcoes('cPosto', simples(L.postos));
   tabela('tabColab', ['Matrícula', 'Nome', 'CPF', 'RE', 'Posto', ''], cs.map(c => [c.mat, c.nome, fmtCpf(c.cpf), c.re, c.posto, [
-    botao('Nova senha', 'ok', () => criarAcesso(c)),
+    ...(comAcesso && !comAcesso.has(c.mat) ? [botao('Criar acesso', 'ok', () => criarAcesso(c))] : []),
     botao('Editar', 'sec', () => {
       editando = c.mat;
       $('cMat').value = c.mat; $('cMat').readOnly = true; $('cNome').value = c.nome;
       $('cCpf').value = fmtCpf(c.cpf); $('cRe').value = c.re; $('cPosto').value = c.posto;
       $('cNome').focus();
     }),
-    botao('Excluir', 'del', () => confirm('Excluir ' + c.nome + '?') && alterar((d, tx) => {
+    botao('Excluir', 'del', async () => await confirmar('Excluir ' + c.nome + '?') && alterar((d, tx) => {
       tx.delete(doc(db, 'colaboradores', c.mat));
       d.colabs = d.colabs.filter(x => x.mat !== c.mat);
     }).catch(falhou))
   ]]));
   [['tabSup', 'supervisores'], ['tabPosto', 'postos'], ['tabMotivo', 'motivos']].forEach(([id, k]) =>
-    tabela(id, ['Item', ''], L[k].map(v => [v, [botao('Excluir', 'del', () =>
-      confirm('Excluir "' + v + '"?') && alterar(d => d[k] = d[k].filter(x => x !== v)).catch(falhou))]])));
+    tabela(id, ['Item', ''], L[k].map(v => [v, [botao('Excluir', 'del', async () =>
+      await confirmar('Excluir "' + v + '"?') && alterar(d => d[k] = d[k].filter(x => x !== v)).catch(falhou))]])));
   tabela('tabSol', ['Protocolo', 'Solicitante', 'Data / motivo', 'Quem fará a troca', 'Liberação', 'Status', ''], trocas.map(t => [
     t.id,
     `${t.sNome} | Mat. ${t.sMat} | CPF ${cpfDe(t.sMat)} | ${t.sPosto}`,
@@ -141,8 +149,11 @@ function desenhar() {
     `Supervisor do solicitante: ${t.sSup} | Supervisor do substituto: ${t.tSup} | Confirmada em ${hora(t.criado)}`,
     t.analisadoPor ? `${t.status} por ${t.analisadoPor} em ${hora(t.analisadoEm)}` : t.status,
     (t.status === 'Pendente' ? [['Aprovar', 'ok', 'Aprovada'], ['Recusar', 'del', 'Recusada']] : []).map(([rotulo, classe, status]) =>
-      botao(rotulo, classe + ' noprint', () => updateDoc(doc(db, 'trocas', t.id),
-        { status, analisadoPor: auth.currentUser.email, analisadoEm: serverTimestamp() }).catch(falhou)))
+      botao(rotulo, classe + ' noprint', async () => {
+        if (!await confirmar(rotulo + ' a troca de ' + t.sNome + '? A decisão não pode ser desfeita pelo painel.')) return;
+        updateDoc(doc(db, 'trocas', t.id),
+          { status, analisadoPor: auth.currentUser.email, analisadoEm: serverTimestamp() }).catch(falhou);
+      }))
   ]));
 }
 
@@ -151,10 +162,11 @@ $('fColab').onsubmit = async e => {
   const c = { mat: $('cMat').value.trim(), nome: $('cNome').value.trim(), cpf: digitos($('cCpf').value),
     re: $('cRe').value.trim(), posto: $('cPosto').value };
   const erro = problema(c, colabs.filter(x => x.mat !== editando));
-  if (erro) return alert(erro);
+  if (erro) return aviso(erro);
   const novo = !editando;
   try { await alterar((d, tx) => gravarColab(d, tx, c)); e.target.reset(); } catch (x) { return falhou(x); }
-  if (novo) await criarAcesso(c);
+  if (novo && !comAcesso?.has(c.mat)) await criarAcesso(c);
+  else aviso('Colaborador salvo.', 'sucesso');
 };
 $('fColab').onreset = () => { editando = null; $('cMat').readOnly = false; };
 
@@ -183,7 +195,7 @@ $('impCsv').onchange = async e => {
   try {
     for (let i = 0; i < novos.length; i += 200)
       await alterar((d, tx) => novos.slice(i, i + 200).forEach(c => gravarColab(d, tx, c)));
-    alert(novos.length + ' importado(s).' + (erros.length ? ' Linhas ignoradas: ' + erros.join(', ') : ''));
+    aviso(novos.length + ' importado(s).' + (erros.length ? ' Linhas ignoradas: ' + erros.join(', ') : ''));
   } catch (x) { falhou(x); }
   e.target.value = '';
 };
@@ -204,7 +216,7 @@ $('fLogin').onsubmit = async e => {
     await setPersistence(auth, browserSessionPersistence);
     await signInWithEmailAndPassword(auth, $('email').value, $('senha').value);
     $('senha').value = '';
-  } catch (x) { console.error(x); alert('E-mail ou senha incorretos, ou sem conexão.'); }
+  } catch (x) { console.error(x); aviso('E-mail ou senha incorretos, ou sem conexão.', 'erro'); }
 };
 
 onAuthStateChanged(auth, async user => {
@@ -214,13 +226,13 @@ onAuthStateChanged(auth, async user => {
   if (!user) return;
   try {
     if (!(await getDoc(doc(db, 'admins', user.uid))).exists()) {
-      alert('Este usuário não é administrador.');
+      aviso('Este usuário não é administrador.', 'erro');
       return signOut(auth);
     }
   } catch (x) { return falhou(x); }
   $('painel').classList.remove('hide'); $('fLogin').classList.add('hide');
   parar = [
-    onSnapshot(collection(db, 'usuarios'), s => { comAcesso = new Set(s.docs.map(d => d.data().mat)); }, falhou),
+    onSnapshot(collection(db, 'usuarios'), s => { comAcesso = new Set(s.docs.map(d => d.data().mat)); desenhar(); }, falhou),
     onSnapshot(refListas, s => { L = { ...vazio(), ...s.data() }; desenhar(); }, falhou),
     onSnapshot(collection(db, 'colaboradores'), s => { colabs = s.docs.map(d => d.data()); desenhar(); }, falhou),
     onSnapshot(query(collection(db, 'trocas'), orderBy('criado', 'desc')),

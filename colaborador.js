@@ -3,7 +3,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPe
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { doc, getDoc, updateDoc, collection, addDoc, serverTimestamp, query, where, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { app, db, $, vazio, opcoes, simples, emailDe } from "./comum.js";
+import { app, db, $, vazio, opcoes, simples, emailDe, aviso, pedir } from "./comum.js";
 
 const auth = getAuth(app);
 let L = vazio(), eu = '', parar = [], partes = [];
@@ -22,8 +22,8 @@ subst.forEach(i => $(i).onchange = e => preencher(subst, 'tPosto', e.target.valu
 $('fTroca').onsubmit = async e => {
   e.preventDefault();
   const s = achar($('sMat').value), t = achar($('tNome').value);
-  if (!s || !t) return alert('Selecione os dois colaboradores.');
-  if (s === t) return alert('O colaborador não pode trocar com ele mesmo.');
+  if (!s || !t) return aviso('Selecione os dois colaboradores.');
+  if (s === t) return aviso('O colaborador não pode trocar com ele mesmo.');
   const botao = e.target.querySelector('button');
   botao.disabled = true;
   try {
@@ -36,9 +36,9 @@ $('fTroca').onsubmit = async e => {
     });
     e.target.reset();
     preencher(solic, 'sPosto', eu);
-    alert('Solicitação registrada. Protocolo: ' + ref.id);
+    aviso('Solicitação registrada. Protocolo: ' + ref.id, 'sucesso');
   } catch (x) {
-    alert('Não foi possível enviar. Atualize a página e tente novamente.');
+    aviso('Não foi possível enviar. Atualize a página e tente novamente.', 'erro');
     console.error(x);
   }
   botao.disabled = false;
@@ -52,6 +52,7 @@ function mostrarHistorico() {
   $('historico').replaceChildren(...lista.map(t => {
     const bloco = document.createElement('details'), titulo = document.createElement('summary');
     const icone = { Aprovada: '✅', Recusada: '❌' }[t.status] || '⏳';
+    bloco.className = t.status;
     titulo.textContent = `${icone} ${t.status.toUpperCase()} - troca em ${dataBr(t.tData)} - ${t.sNome} / ${t.tNome}`;
     bloco.append(titulo, ...[
       ['Protocolo', t.id], ['Registrada em', hora(t.criado)], ['Status', t.status],
@@ -83,7 +84,7 @@ async function carregar(acesso) {
   parar = ['sMat', 'tMat'].map((campo, i) => onSnapshot(
     query(collection(db, 'trocas'), where(campo, '==', eu)),
     s => { partes[i] = s.docs.map(d => ({ ...d.data(), id: d.id })); mostrarHistorico(); },
-    x => { console.error(x); alert('Não foi possível carregar o histórico.'); }));
+    x => { console.error(x); aviso('Não foi possível carregar o histórico.', 'erro'); }));
 }
 
 $('fLogin').onsubmit = async e => {
@@ -92,18 +93,18 @@ $('fLogin').onsubmit = async e => {
     await setPersistence(auth, browserSessionPersistence);
     await signInWithEmailAndPassword(auth, emailDe($('mat').value), $('senha').value);
     $('senha').value = '';
-  } catch (x) { console.error(x); alert('Matrícula ou senha incorretos, ou sem conexão.'); }
+  } catch (x) { console.error(x); aviso('Matrícula ou senha incorretos, ou sem conexão.', 'erro'); }
 };
 $('sair').onclick = () => signOut(auth).then(() => location.reload());
 $('trocarSenha').onclick = async () => {
-  const atual = prompt('Senha atual:'), nova = atual && prompt('Nova senha (mínimo 8 caracteres):');
+  const atual = await pedir('Digite a senha atual:'), nova = atual && await pedir('Digite a nova senha (mínimo 8 caracteres):');
   if (!nova) return;
-  if (nova.length < 8) return alert('A nova senha precisa ter pelo menos 8 caracteres.');
+  if (nova.length < 8) return aviso('A nova senha precisa ter pelo menos 8 caracteres.');
   try {
     await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, atual));
     await updatePassword(auth.currentUser, nova);
-    alert('Senha alterada.');
-  } catch (x) { console.error(x); alert('Não foi possível alterar a senha.'); }
+    aviso('Senha alterada.', 'sucesso');
+  } catch (x) { console.error(x); aviso('Não foi possível alterar a senha.', 'erro'); }
 };
 
 async function entrar(acesso) {
@@ -114,8 +115,8 @@ async function entrar(acesso) {
 $('fNova').onsubmit = async e => {
   e.preventDefault();
   const atual = $('provisoria').value, nova = $('nova1').value, user = auth.currentUser;
-  if (nova !== $('nova2').value) return alert('As senhas não são iguais.');
-  if (nova === atual) return alert('A nova senha deve ser diferente da recebida.');
+  if (nova !== $('nova2').value) return aviso('As senhas não são iguais.', 'erro');
+  if (nova === atual) return aviso('A nova senha deve ser diferente da recebida.');
   try {
     await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, atual));
     await updatePassword(user, nova);
@@ -123,10 +124,10 @@ $('fNova').onsubmit = async e => {
     await updateDoc(ref, { trocarSenha: false });
     e.target.reset();
     await entrar(await getDoc(ref));
-    alert('Senha criada com sucesso.');
+    aviso('Senha criada com sucesso.', 'sucesso');
   } catch (x) {
     console.error(x);
-    alert('Não foi possível salvar. Confira a senha recebida. Se continuar, fale com o administrador.');
+    aviso('Não foi possível salvar. Confira a senha recebida. Se continuar, fale com o administrador.', 'erro');
   }
 };
 
@@ -144,7 +145,7 @@ onAuthStateChanged(auth, async user => {
     await entrar(acesso);
   } catch (x) {
     console.error(x);
-    alert('Seu acesso não está liberado. Fale com o administrador.');
+    aviso('Seu acesso não está liberado. Fale com o administrador.', 'erro');
     signOut(auth);
   }
 });
