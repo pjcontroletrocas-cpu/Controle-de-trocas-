@@ -3,7 +3,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPe
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { doc, getDoc, updateDoc, collection, addDoc, serverTimestamp, query, where, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { app, db, $, vazio, opcoes, simples, emailDe, aviso, pedir } from "./comum.js";
+import { app, db, $, vazio, opcoes, simples, emailDe, quemAnalisou, aviso, pedir } from "./comum.js";
 
 const auth = getAuth(app);
 let L = vazio(), eu = '', parar = [], partes = [];
@@ -31,7 +31,7 @@ $('fTroca').onsubmit = async e => {
       sMat: s.mat, sNome: s.nome, sPosto: $('sPosto').value, motivo: $('sMotivo').value,
       sData: $('sData').value, sSup: $('sSup').value,
       tMat: t.mat, tNome: t.nome, tRe: t.re, tPosto: $('tPosto').value,
-      tData: $('tData').value, tSup: $('tSup').value,
+      tData: $('tData').value, tSup: $('sSup').value,
       liberada: $('liberada').checked, status: 'Pendente', criado: serverTimestamp()
     });
     e.target.reset();
@@ -55,12 +55,12 @@ function mostrarHistorico() {
     bloco.className = t.status;
     titulo.textContent = `${icone} ${t.status.toUpperCase()} - troca em ${dataBr(t.tData)} - ${t.sNome} / ${t.tNome}`;
     bloco.append(titulo, ...[
-      ['Protocolo', t.id], ['Registrada em', hora(t.criado)], ['Status', t.status],
-      ['Analisada por', t.analisadoPor || '-'], ['Analisada em', hora(t.analisadoEm) || '-'],
+      ['Protocolo', t.id], ['Registrada em', hora(t.criado)], ['Status', t.status + quemAnalisou(t)],
+      ['Analisada em', hora(t.analisadoEm) || '-'],
       ['Solicitante', `${t.sNome} (matrícula ${t.sMat})`], ['Posto do solicitante', t.sPosto],
-      ['Motivo', t.motivo], ['Data da solicitação', dataBr(t.sData)], ['Supervisor do solicitante', t.sSup],
+      ['Motivo', t.motivo], ['Data da solicitação', dataBr(t.sData)], ['Supervisor', t.sSup === t.tSup ? t.sSup : t.sSup + ' / ' + t.tSup],
       ['Quem fará a troca', `${t.tNome} (RE ${t.tRe})`], ['Posto', t.tPosto],
-      ['Data da troca', dataBr(t.tData)], ['Supervisor do substituto', t.tSup]
+      ['Data da troca', dataBr(t.tData)]
     ].map(([k, v]) => { const p = document.createElement('div'); p.textContent = k + ': ' + v; return p; }));
     return bloco;
   }));
@@ -77,7 +77,7 @@ async function carregar(acesso) {
   opcoes('sMat', por('mat', proprio)); opcoes('sNome', por('nome', proprio)); opcoes('sCpf', por('cpf', proprio));
   opcoes('tNome', por('nome', outros)); opcoes('tRe', por('re', outros));
   opcoes('sPosto', simples(L.postos)); opcoes('tPosto', simples(L.postos));
-  opcoes('sSup', simples(L.supervisores)); opcoes('tSup', simples(L.supervisores));
+  opcoes('sSup', simples(L.supervisores));
   opcoes('sMotivo', simples(L.motivos));
   preencher(solic, 'sPosto', eu);
   $('eu').textContent = `${meu.nome} - matrícula ${meu.mat} - CPF ${meu.cpf} - RE ${meu.re} - ${meu.posto}`;

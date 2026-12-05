@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trocas - Supervisor</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Trocas - Supervisor</h1></header>
+<main>
+<form id="fLogin" class="card">
+  <h2>Acesso do supervisor</h2>
+  <div class="grid">
+    <label>Usuário<input id="usuario" required autocomplete="username" autocapitalize="none"></label>
+    <label>Senha<input type="password" id="senha" required autocomplete="current-password"></label>
+  </div>
+  <div class="row"><button>Entrar</button></div>
+</form>
+<form id="fNova" class="card hide">
+  <h2>Primeiro acesso: crie sua senha</h2>
+  <div class="grid">
+    <label>Senha recebida<input type="password" id="provisoria" required autocomplete="current-password"></label>
+    <label>Nova senha (mínimo 8)<input type="password" id="nova1" required minlength="8" autocomplete="new-password"></label>
+    <label>Repita a nova senha<input type="password" id="nova2" required minlength="8" autocomplete="new-password"></label>
+  </div>
+  <div class="row"><button>Salvar nova senha</button></div>
+</form>
+<div id="area" class="hide">
+  <div class="card">
+    <h2 id="eu"></h2>
+    <div class="wrap"><table id="tab" class="cartoes"></table></div>
+    <div class="row"><button type="button" id="sair" class="sec">Sair</button></div>
+  </div>
+</div>
+</main>
+<script type="module" src="supervisor.js"></script>
+</body>
+</html>

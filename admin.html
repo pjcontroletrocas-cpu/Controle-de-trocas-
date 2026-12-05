@@ -48,21 +48,25 @@
     <div class="grid noprint">
       <form id="fSup" class="card">
         <h2>Supervisores</h2>
-        <input id="novoSup" required placeholder="Nome do supervisor">
-        <div class="row"><button>Adicionar</button></div>
-        <table id="tabSup"></table>
+        <label>Nome do supervisor<input id="novoSup" required list="nomesSup" autocomplete="off"></label>
+        <datalist id="nomesSup"></datalist>
+        <label class="topo">Usuário de acesso<input id="supUsuario" required autocomplete="off" autocapitalize="none"></label>
+        <label class="topo">Senha provisória (mínimo 8)<input id="supSenha" required minlength="8" autocomplete="off"></label>
+        <div class="row"><button>Criar acesso do supervisor</button></div>
+        <label class="topo">Supervisores cadastrados</label>
+        <div class="linha"><select id="tabSup" aria-label="Supervisores cadastrados"></select><button type="button" id="delSup" class="del">Excluir</button></div>
       </form>
       <form id="fPosto" class="card">
         <h2>Postos de serviço</h2>
-        <input id="novoPosto" required placeholder="Novo posto">
-        <div class="row"><button>Adicionar</button></div>
-        <table id="tabPosto"></table>
+        <div class="linha"><input id="novoPosto" required placeholder="Novo posto"><button>Adicionar</button></div>
+        <label class="topo">Postos cadastrados</label>
+        <div class="linha"><select id="tabPosto" aria-label="Postos cadastrados"></select><button type="button" id="delPosto" class="del">Excluir</button></div>
       </form>
       <form id="fMotivo" class="card">
         <h2>Motivos</h2>
-        <input id="novoMotivo" required placeholder="Novo motivo">
-        <div class="row"><button>Adicionar</button></div>
-        <table id="tabMotivo"></table>
+        <div class="linha"><input id="novoMotivo" required placeholder="Novo motivo"><button>Adicionar</button></div>
+        <label class="topo">Motivos cadastrados</label>
+        <div class="linha"><select id="tabMotivo" aria-label="Motivos cadastrados"></select><button type="button" id="delMotivo" class="del">Excluir</button></div>
       </form>
     </div>
 

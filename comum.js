@@ -7,6 +7,9 @@ export const db = getFirestore(app);
 export const $ = id => document.getElementById(id);
 // O login do colaborador é a matrícula; o Firebase exige o formato de e-mail
 export const emailDe = mat => mat.trim().toLowerCase() + '@trocas.example.com';
+export const emailSup = usuario => usuario.trim().toLowerCase() + '@supervisor.example.com';
+export const quemAnalisou = t => !t.analisadoPor ? '' :
+  t.analisadoPor.endsWith('@supervisor.example.com') ? ' pelo supervisor' : ' pelo administrador';
 export const vazio = () => ({ colabs: [], supervisores: [], postos: [], motivos: [] });
 export function opcoes(id, lista) {
   const el = $(id), atual = el.value;

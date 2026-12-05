@@ -2,14 +2,14 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPe
   createUserWithEmailAndPassword, inMemoryPersistence }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { doc, getDoc, setDoc, collection, onSnapshot, runTransaction, updateDoc, serverTimestamp, query, orderBy }
+import { doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, runTransaction, updateDoc, serverTimestamp, query, orderBy }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { app, db, $, vazio, opcoes, simples, emailDe, aviso, confirmar, pedir } from "./comum.js";
+import { app, db, $, vazio, opcoes, simples, emailDe, emailSup, quemAnalisou, aviso, confirmar, pedir } from "./comum.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const auth = getAuth(app);
 const refListas = doc(db, 'publico', 'listas');
-let L = vazio(), colabs = [], trocas = [], editando = null, parar = [];
+let L = vazio(), colabs = [], trocas = [], editando = null, parar = [], aprovadores = [];
 
 const digitos = s => String(s).replace(/\D/g, '');
 const fmtCpf = s => digitos(s).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
@@ -79,15 +79,18 @@ function gerarSenha() {
   return [...crypto.getRandomValues(new Uint32Array(10))].map(n => letras[n % letras.length]).join('');
 }
 // Cria o login (usuário = matrícula) e devolve a senha provisória
-async function gerarAcesso(c) {
-  if (!usuarioValido(c.mat)) throw new Error('A matrícula deve ter só letras, números, - ou _.');
+async function criarLogin(email, senha, colecao, dados) {
   authNovo ??= getAuth(initializeApp(firebaseConfig, 'cadastro'));
   await setPersistence(authNovo, inMemoryPersistence);
-  const senha = gerarSenha();
-  const { user } = await createUserWithEmailAndPassword(authNovo, emailDe(c.mat), senha);
-  try { await setDoc(doc(db, 'usuarios', user.uid), { mat: c.mat, trocarSenha: true }); }
+  const { user } = await createUserWithEmailAndPassword(authNovo, email, senha);
+  try { await setDoc(doc(db, colecao, user.uid), { ...dados, trocarSenha: true }); }
   catch (x) { await user.delete(); throw x; }
   await signOut(authNovo);
+}
+async function gerarAcesso(c) {
+  if (!usuarioValido(c.mat)) throw new Error('A matrícula deve ter só letras, números, - ou _.');
+  const senha = gerarSenha();
+  await criarLogin(emailDe(c.mat), senha, 'usuarios', { mat: c.mat });
   return senha;
 }
 const motivoErro = x => x.code === 'auth/email-already-in-use'
@@ -138,16 +141,33 @@ function desenhar() {
       d.colabs = d.colabs.filter(x => x.mat !== c.mat);
     }).catch(falhou))
   ]]));
-  [['tabSup', 'supervisores'], ['tabPosto', 'postos'], ['tabMotivo', 'motivos']].forEach(([id, k]) =>
-    tabela(id, ['Item', ''], L[k].map(v => [v, [botao('Excluir', 'del', async () =>
-      await confirmar('Excluir "' + v + '"?') && alterar(d => d[k] = d[k].filter(x => x !== v)).catch(falhou))]])));
-  tabela('tabSol', ['Protocolo', 'Solicitante', 'Data / motivo', 'Quem fará a troca', 'Liberação', 'Status', ''], trocas.map(t => [
+  const comLogin = new Map(aprovadores.map(a => [a.nome, a.usuario]));
+  opcoes('tabSup', L.supervisores.map(n => [n, n + (comLogin.has(n) ? ' (usuário: ' + comLogin.get(n) + ')' : ' (sem acesso)')]));
+  $('nomesSup').replaceChildren(...L.supervisores.map(n => new Option(n)));
+  $('delSup').onclick = async () => {
+    const nome = $('tabSup').value;
+    if (!nome) return aviso('Escolha um supervisor na lista para excluir.');
+    if (!await confirmar('Excluir ' + nome + ' e retirar o acesso dele?')) return;
+    try {
+      await Promise.all(aprovadores.filter(a => a.nome === nome).map(a => deleteDoc(doc(db, 'aprovadores', a.uid))));
+      await alterar(d => d.supervisores = d.supervisores.filter(x => x !== nome));
+    } catch (x) { falhou(x); }
+  };
+  [['tabPosto', 'postos', 'delPosto'], ['tabMotivo', 'motivos', 'delMotivo']].forEach(([id, k, del]) => {
+    opcoes(id, simples(L[k]));
+    $(del).onclick = async () => {
+      const v = $(id).value;
+      if (!v) return aviso('Escolha um item na lista para excluir.');
+      if (await confirmar('Excluir "' + v + '"?')) alterar(d => d[k] = d[k].filter(x => x !== v)).catch(falhou);
+    };
+  });
+  tabela('tabSol', ['Protocolo', 'Solicitante', 'Data / motivo', 'Quem fará a troca', 'Supervisor', 'Status', ''], trocas.map(t => [
     t.id,
     `${t.sNome} | Mat. ${t.sMat} | CPF ${cpfDe(t.sMat)} | ${t.sPosto}`,
     `${dataBr(t.sData)} - ${t.motivo}`,
     `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | ${dataBr(t.tData)}`,
-    `Supervisor do solicitante: ${t.sSup} | Supervisor do substituto: ${t.tSup} | Confirmada em ${hora(t.criado)}`,
-    t.analisadoPor ? `${t.status} por ${t.analisadoPor} em ${hora(t.analisadoEm)}` : t.status,
+    t.sSup === t.tSup ? t.sSup : `${t.sSup} / ${t.tSup}`,
+    t.analisadoEm ? `${t.status}${quemAnalisou(t)} em ${hora(t.analisadoEm)}` : t.status,
     (t.status === 'Pendente' ? [['Aprovar', 'ok', 'Aprovada'], ['Recusar', 'del', 'Recusada']] : []).map(([rotulo, classe, status]) =>
       botao(rotulo, classe + ' noprint', async () => {
         if (!await confirmar(rotulo + ' a troca de ' + t.sNome + '? A decisão não pode ser desfeita pelo painel.')) return;
@@ -170,7 +190,27 @@ $('fColab').onsubmit = async e => {
 };
 $('fColab').onreset = () => { editando = null; $('cMat').readOnly = false; };
 
-[['fSup', 'novoSup', 'supervisores'], ['fPosto', 'novoPosto', 'postos'], ['fMotivo', 'novoMotivo', 'motivos']]
+$('fSup').onsubmit = async e => {
+  e.preventDefault();
+  const nome = $('novoSup').value.trim(), usuario = $('supUsuario').value.trim().toLowerCase(), senha = $('supSenha').value;
+  if (!nome) return aviso('Informe o nome do supervisor.', 'erro');
+  if (!usuarioValido(usuario)) return aviso('O usuário deve ter só letras sem acento, números, - ou _ (sem espaços).', 'erro');
+  if (aprovadores.some(a => a.nome === nome)) return aviso('Este supervisor já tem acesso. Para trocar a senha, exclua e crie com outro usuário.', 'erro');
+  const botaoCriar = e.target.querySelector('button:not([type])');
+  botaoCriar.disabled = true;
+  try {
+    await criarLogin(emailSup(usuario), senha, 'aprovadores', { nome, usuario });
+    await alterar(d => { if (!d.supervisores.includes(nome)) d.supervisores.push(nome); });
+    e.target.reset();
+    aviso('Acesso criado para ' + nome + '.\nUsuário: ' + usuario + '\nPágina: supervisor.html', 'sucesso');
+  } catch (x) {
+    console.error(x);
+    x.code === 'auth/email-already-in-use' ? aviso('Este usuário já foi usado. Escolha outro.', 'erro') : falhou(x);
+  }
+  botaoCriar.disabled = false;
+};
+
+[['fPosto', 'novoPosto', 'postos'], ['fMotivo', 'novoMotivo', 'motivos']]
   .forEach(([form, campo, k]) => $(form).onsubmit = async e => {
     e.preventDefault();
     const v = $(campo).value.trim();
@@ -202,9 +242,9 @@ $('impCsv').onchange = async e => {
 
 $('csvSol').onclick = () => {
   const cab = ['Protocolo', 'Registrado em', 'Status', 'Matricula', 'Nome', 'CPF', 'Posto', 'Motivo', 'Data solicitada',
-    'Supervisor solicitante', 'Substituto', 'RE', 'Posto substituto', 'Data da troca', 'Supervisor substituto', 'Analisado por', 'Analisado em'];
+    'Supervisor', 'Substituto', 'RE', 'Posto substituto', 'Data da troca', 'Analisado por', 'Analisado em'];
   const linhas = trocas.map(t => [t.id, hora(t.criado), t.status, t.sMat, t.sNome, cpfDe(t.sMat), t.sPosto, t.motivo, dataBr(t.sData),
-    t.sSup, t.tNome, t.tRe, t.tPosto, dataBr(t.tData), t.tSup, t.analisadoPor, hora(t.analisadoEm)]);
+    t.sSup, t.tNome, t.tRe, t.tPosto, dataBr(t.tData), t.analisadoPor, hora(t.analisadoEm)]);
   baixar('trocas.csv', [cab, ...linhas]);
 };
 $('imprimir').onclick = () => print();
@@ -221,7 +261,7 @@ $('fLogin').onsubmit = async e => {
 
 onAuthStateChanged(auth, async user => {
   parar.forEach(p => p()); parar = [];
-  L = vazio(); colabs = []; trocas = []; comAcesso = null; desenhar();
+  L = vazio(); colabs = []; trocas = []; aprovadores = []; comAcesso = null; desenhar();
   $('painel').classList.add('hide'); $('fLogin').classList.remove('hide');
   if (!user) return;
   try {
@@ -232,6 +272,7 @@ onAuthStateChanged(auth, async user => {
   } catch (x) { return falhou(x); }
   $('painel').classList.remove('hide'); $('fLogin').classList.add('hide');
   parar = [
+    onSnapshot(collection(db, 'aprovadores'), s => { aprovadores = s.docs.map(d => ({ ...d.data(), uid: d.id })); desenhar(); }, falhou),
     onSnapshot(collection(db, 'usuarios'), s => { comAcesso = new Set(s.docs.map(d => d.data().mat)); desenhar(); }, falhou),
     onSnapshot(refListas, s => { L = { ...vazio(), ...s.data() }; desenhar(); }, falhou),
     onSnapshot(collection(db, 'colaboradores'), s => { colabs = s.docs.map(d => d.data()); desenhar(); }, falhou),
