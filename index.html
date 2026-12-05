@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de Trocas</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Sistema de Trocas</h1></header>
+<main>
+<form id="fLogin" class="card">
+  <h2>Acesso do colaborador</h2>
+  <div class="grid">
+    <label>Matrícula<input id="mat" required autocomplete="username"></label>
+    <label>Senha<input type="password" id="senha" required autocomplete="current-password"></label>
+  </div>
+  <div class="row"><button>Entrar</button></div>
+</form>
+<form id="fNova" class="card hide">
+  <h2>Primeiro acesso: crie sua senha</h2>
+  <div class="grid">
+    <label>Senha recebida<input type="password" id="provisoria" required autocomplete="current-password"></label>
+    <label>Nova senha (mínimo 8)<input type="password" id="nova1" required minlength="8" autocomplete="new-password"></label>
+    <label>Repita a nova senha<input type="password" id="nova2" required minlength="8" autocomplete="new-password"></label>
+  </div>
+  <div class="row"><button>Salvar nova senha</button></div>
+</form>
+<div id="area" class="hide">
+<div class="card">
+  <strong id="eu"></strong>
+  <div class="row"><button type="button" id="trocarSenha" class="sec">Alterar senha</button><button type="button" id="sair" class="sec">Sair</button></div>
+</div>
+<form id="fTroca" class="card" autocomplete="off">
+  <h2>Solicitação de troca</h2>
+  <h3>Solicitante</h3>
+  <div class="grid">
+    <label>Matrícula<select id="sMat" required></select></label>
+    <label>Nome<select id="sNome" required></select></label>
+    <label>CPF<select id="sCpf" required></select></label>
+    <label>Posto de serviço<select id="sPosto" required></select></label>
+    <label>Motivo<select id="sMotivo" required></select></label>
+    <label>Supervisor que liberou<select id="sSup" required></select></label>
+    <label>Data em que solicita a troca<input type="date" id="sData" required></label>
+  </div>
+  <h3>Colaborador que fará a troca</h3>
+  <div class="grid">
+    <label>Nome<select id="tNome" required></select></label>
+    <label>RE<select id="tRe" required></select></label>
+    <label>Posto de serviço<select id="tPosto" required></select></label>
+    <label>Data da troca<input type="date" id="tData" required></label>
+    <label>Supervisor que liberou<select id="tSup" required></select></label>
+  </div>
+  <label style="margin-top:14px"><input type="checkbox" id="liberada" required style="width:auto"> Confirmo que os supervisores selecionados liberaram esta troca</label>
+  <div class="row"><button>Enviar solicitação</button><button type="reset" class="sec">Limpar</button></div>
+</form>
+<div class="card">
+  <h2>Meu histórico de trocas</h2>
+  <div id="historico"></div>
+</div>
+</div>
+</main>
+<script type="module" src="colaborador.js"></script>
+</body>
+</html>

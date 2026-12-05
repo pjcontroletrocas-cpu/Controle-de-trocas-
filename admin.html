@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trocas - Administrador</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Trocas - Administrador</h1></header>
+<main>
+<form id="fLogin" class="card">
+  <h2>Acesso do administrador</h2>
+  <div class="grid">
+    <label>E-mail<input type="email" id="email" required autocomplete="username"></label>
+    <label>Senha<input type="password" id="senha" required autocomplete="current-password"></label>
+  </div>
+  <div class="row"><button>Entrar</button></div>
+</form>
+<div id="painel" class="hide">
+    <div class="card">
+      <h2>Solicitações recebidas</h2>
+      <div class="wrap"><table id="tabSol"></table></div>
+      <div class="row noprint">
+        <button id="csvSol">Exportar para Excel (CSV)</button>
+        <button id="imprimir" class="sec">Imprimir</button>
+        <button id="sair" class="sec">Sair</button>
+      </div>
+    </div>
+
+    <form id="fColab" class="card noprint" autocomplete="off">
+      <h2>Cadastro de colaboradores</h2>
+      <div class="grid">
+        <label>Matrícula<input id="cMat" required></label>
+        <label>Nome<input id="cNome" required></label>
+        <label>CPF<input id="cCpf" required inputmode="numeric" maxlength="14"></label>
+        <label>RE<input id="cRe" required></label>
+        <label>Posto de serviço<select id="cPosto" required></select></label>
+      </div>
+      <div class="row"><button id="btColab">Salvar colaborador</button><button type="reset" class="sec">Limpar</button></div>
+      <div class="row"><button type="button" id="gerarPendentes" class="ok">Gerar acessos pendentes</button></div>
+      <h3>Importar vários de uma vez</h3>
+      <small>Arquivo CSV com as colunas: matricula;nome;cpf;re;posto (primeira linha é o cabeçalho).</small>
+      <input type="file" id="impCsv" accept=".csv">
+      <div class="wrap"><table id="tabColab"></table></div>
+    </form>
+
+    <div class="grid noprint">
+      <form id="fSup" class="card">
+        <h2>Supervisores</h2>
+        <input id="novoSup" required placeholder="Nome do supervisor">
+        <div class="row"><button>Adicionar</button></div>
+        <table id="tabSup"></table>
+      </form>
+      <form id="fPosto" class="card">
+        <h2>Postos de serviço</h2>
+        <input id="novoPosto" required placeholder="Novo posto">
+        <div class="row"><button>Adicionar</button></div>
+        <table id="tabPosto"></table>
+      </form>
+      <form id="fMotivo" class="card">
+        <h2>Motivos</h2>
+        <input id="novoMotivo" required placeholder="Novo motivo">
+        <div class="row"><button>Adicionar</button></div>
+        <table id="tabMotivo"></table>
+      </form>
+    </div>
+
+    </div>
+</main>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
