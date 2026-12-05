@@ -1,9 +1,9 @@
-// Cole aqui os valores do seu projeto (Firebase > Configurações do projeto > Seus apps > Web)
+// Configuração do projeto Firebase "controle-de-trocas-65da0"
 export const firebaseConfig = {
-  apiKey: "COLE_AQUI",
-  authDomain: "COLE_AQUI",
-  projectId: "COLE_AQUI",
-  storageBucket: "COLE_AQUI",
-  messagingSenderId: "COLE_AQUI",
-  appId: "COLE_AQUI"
+  apiKey: "AIzaSyCp31H5aIs4LEW8cBLQa3alfWYQWJv3igs",
+  authDomain: "controle-de-trocas-65da0.firebaseapp.com",
+  projectId: "controle-de-trocas-65da0",
+  storageBucket: "controle-de-trocas-65da0.firebasestorage.app",
+  messagingSenderId: "350859947218",
+  appId: "1:350859947218:web:af25a1bda952ffbaec510b"
 };
