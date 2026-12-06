@@ -4,7 +4,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPe
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, runTransaction, updateDoc, serverTimestamp, query, orderBy }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { app, db, $, vazio, opcoes, simples, emailDe, emailSup, quemAnalisou, aviso, confirmar, pedir } from "./comum.js";
+import { app, db, $, vazio, opcoes, simples, emailDe, emailSup, quemAnalisou, aviso, confirmar, pedir, erroLogin } from "./comum.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const auth = getAuth(app);
@@ -78,7 +78,7 @@ function gerarSenha() {
   const letras = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
   return [...crypto.getRandomValues(new Uint32Array(10))].map(n => letras[n % letras.length]).join('');
 }
-// Cria o login (usuário = matrícula) e devolve a senha provisória
+// Cria um login sem desconectar o administrador
 async function criarLogin(email, senha, colecao, dados) {
   authNovo ??= getAuth(initializeApp(firebaseConfig, 'cadastro'));
   await setPersistence(authNovo, inMemoryPersistence);
@@ -161,11 +161,11 @@ function desenhar() {
       if (await confirmar('Excluir "' + v + '"?')) alterar(d => d[k] = d[k].filter(x => x !== v)).catch(falhou);
     };
   });
-  tabela('tabSol', ['Protocolo', 'Solicitante', 'Data / motivo', 'Quem fará a troca', 'Supervisor', 'Status', ''], trocas.map(t => [
+  tabela('tabSol', ['Protocolo', 'Solicitante', 'Precisa em / motivo', 'Quem fará a troca', 'Supervisor', 'Status', ''], trocas.map(t => [
     t.id,
     `${t.sNome} | Mat. ${t.sMat} | CPF ${cpfDe(t.sMat)} | ${t.sPosto}`,
     `${dataBr(t.sData)} - ${t.motivo}`,
-    `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | ${dataBr(t.tData)}`,
+    `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | Vai pagar em ${dataBr(t.tData)}`,
     t.sSup === t.tSup ? t.sSup : `${t.sSup} / ${t.tSup}`,
     t.analisadoEm ? `${t.status}${quemAnalisou(t)} em ${hora(t.analisadoEm)}` : t.status,
     (t.status === 'Pendente' ? [['Aprovar', 'ok', 'Aprovada'], ['Recusar', 'del', 'Recusada']] : []).map(([rotulo, classe, status]) =>
@@ -192,7 +192,8 @@ $('fColab').onreset = () => { editando = null; $('cMat').readOnly = false; };
 
 $('fSup').onsubmit = async e => {
   e.preventDefault();
-  const nome = $('novoSup').value.trim(), usuario = $('supUsuario').value.trim().toLowerCase(), senha = $('supSenha').value;
+  const digitado = $('novoSup').value.trim(), usuario = $('supUsuario').value.trim().toLowerCase(), senha = $('supSenha').value;
+  const nome = L.supervisores.find(n => n.toLocaleLowerCase() === digitado.toLocaleLowerCase()) || digitado;
   if (!nome) return aviso('Informe o nome do supervisor.', 'erro');
   if (!usuarioValido(usuario)) return aviso('O usuário deve ter só letras sem acento, números, - ou _ (sem espaços).', 'erro');
   if (aprovadores.some(a => a.nome === nome)) return aviso('Este supervisor já tem acesso. Para trocar a senha, exclua e crie com outro usuário.', 'erro');
@@ -241,8 +242,8 @@ $('impCsv').onchange = async e => {
 };
 
 $('csvSol').onclick = () => {
-  const cab = ['Protocolo', 'Registrado em', 'Status', 'Matricula', 'Nome', 'CPF', 'Posto', 'Motivo', 'Data solicitada',
-    'Supervisor', 'Substituto', 'RE', 'Posto substituto', 'Data da troca', 'Analisado por', 'Analisado em'];
+  const cab = ['Protocolo', 'Registrado em', 'Status', 'Matricula', 'Nome', 'CPF', 'Posto', 'Motivo', 'Data em que precisa da troca',
+    'Supervisor', 'Substituto', 'RE', 'Posto substituto', 'Data em que o substituto vai pagar', 'Analisado por', 'Analisado em'];
   const linhas = trocas.map(t => [t.id, hora(t.criado), t.status, t.sMat, t.sNome, cpfDe(t.sMat), t.sPosto, t.motivo, dataBr(t.sData),
     t.sSup, t.tNome, t.tRe, t.tPosto, dataBr(t.tData), t.analisadoPor, hora(t.analisadoEm)]);
   baixar('trocas.csv', [cab, ...linhas]);
@@ -256,7 +257,7 @@ $('fLogin').onsubmit = async e => {
     await setPersistence(auth, browserSessionPersistence);
     await signInWithEmailAndPassword(auth, $('email').value, $('senha').value);
     $('senha').value = '';
-  } catch (x) { console.error(x); aviso('E-mail ou senha incorretos, ou sem conexão.', 'erro'); }
+  } catch (x) { console.error(x); aviso(erroLogin(x), 'erro'); }
 };
 
 onAuthStateChanged(auth, async user => {

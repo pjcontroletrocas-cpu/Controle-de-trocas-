@@ -17,6 +17,7 @@ export function opcoes(id, lista) {
   el.value = lista.some(([v]) => v === atual) ? atual : '';
 }
 export const simples = l => l.map(v => [v, v]);
+document.querySelectorAll('input.ver').forEach(c => c.onchange = () => $('senha').type = c.checked ? 'text' : 'password');
 
 // ---------- Avisos na tela (substituem as janelas padrão do navegador) ----------
 function janela(texto, { tipo = 'info', cancelar = false, campo = null, valor = '', ok = 'OK' } = {}) {
@@ -55,3 +56,15 @@ export const aviso = (texto, tipo = 'info') => janela(texto, { tipo });
 export const confirmar = texto => janela(texto, { tipo: 'pergunta', cancelar: true, ok: 'Confirmar' });
 export const pedir = (texto, campo = 'password', valor = '') =>
   janela(texto, { tipo: 'pergunta', cancelar: !valor, campo, valor });
+
+// Explica a falha de login e mostra o código do Firebase
+export function erroLogin(x) {
+  const motivos = {
+    'auth/invalid-credential': 'Usuário ou senha não conferem.',
+    'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos.',
+    'auth/network-request-failed': 'Falha de conexão com o Firebase.',
+    'auth/user-disabled': 'Este usuário está desativado.',
+    'auth/operation-not-allowed': 'O login por e-mail e senha está desativado no Firebase.'
+  };
+  return (motivos[x.code] || 'Não foi possível entrar.') + '\n\nCódigo: ' + (x.code || x.message);
+}

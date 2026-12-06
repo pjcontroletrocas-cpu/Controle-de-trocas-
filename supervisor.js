@@ -3,7 +3,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPe
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { doc, getDoc, updateDoc, collection, query, where, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { app, db, $, emailSup, quemAnalisou, aviso, confirmar } from "./comum.js";
+import { app, db, $, emailSup, quemAnalisou, aviso, confirmar, erroLogin } from "./comum.js";
 
 const auth = getAuth(app);
 let parar = null;
@@ -14,7 +14,7 @@ function mostrar(parte) {
 }
 
 function desenhar(trocas) {
-  const cab = ['Solicitante', 'Data / motivo', 'Quem fará a troca', 'Status', ''];
+  const cab = ['Solicitante', 'Precisa em / motivo', 'Quem fará a troca', 'Status', ''];
   // pendentes primeiro, depois as mais recentes
   trocas.sort((a, b) => (b.status === 'Pendente') - (a.status === 'Pendente') || (b.criado?.seconds ?? 0) - (a.criado?.seconds ?? 0));
   const t0 = $('tab');
@@ -35,7 +35,7 @@ function desenhar(trocas) {
       return b;
     });
     [`${t.sNome} | Mat. ${t.sMat} | ${t.sPosto}`, `${dataBr(t.sData)} - ${t.motivo}`,
-      `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | ${dataBr(t.tData)}`,
+      `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | Vai pagar em ${dataBr(t.tData)}`,
       t.analisadoEm ? `${t.status}${quemAnalisou(t)} em ${hora(t.analisadoEm)}` : t.status, botoes
     ].forEach((c, i) => {
       const td = linha.insertCell();
@@ -60,7 +60,7 @@ $('fLogin').onsubmit = async e => {
     await setPersistence(auth, browserSessionPersistence);
     await signInWithEmailAndPassword(auth, emailSup($('usuario').value), $('senha').value);
     $('senha').value = '';
-  } catch (x) { console.error(x); aviso('Usuário ou senha incorretos, ou sem conexão.', 'erro'); }
+  } catch (x) { console.error(x); aviso(erroLogin(x), 'erro'); }
 };
 $('fNova').onsubmit = async e => {
   e.preventDefault();

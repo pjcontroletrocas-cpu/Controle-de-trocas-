@@ -3,7 +3,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPe
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { doc, getDoc, updateDoc, collection, addDoc, serverTimestamp, query, where, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { app, db, $, vazio, opcoes, simples, emailDe, quemAnalisou, aviso, pedir } from "./comum.js";
+import { app, db, $, vazio, opcoes, simples, emailDe, quemAnalisou, aviso, pedir, erroLogin } from "./comum.js";
 
 const auth = getAuth(app);
 let L = vazio(), eu = '', parar = [], partes = [];
@@ -14,6 +14,10 @@ function preencher(ids, posto, mat) {
   const c = achar(mat);
   ids.forEach(i => $(i).value = c ? c.mat : '');
   $(posto).value = c ? c.posto : '';
+  if (posto === 'tPosto') rotuloPaga(c?.nome);
+}
+function rotuloPaga(nome) {
+  $('rotuloPaga').textContent = `Data em que ${nome || 'o colaborador'} vai pagar a troca`;
 }
 const solic = ['sMat', 'sNome', 'sCpf'], subst = ['tNome', 'tRe'];
 solic.forEach(i => $(i).onchange = e => preencher(solic, 'sPosto', e.target.value));
@@ -44,7 +48,7 @@ $('fTroca').onsubmit = async e => {
   botao.disabled = false;
 };
 
-$('fTroca').onreset = () => setTimeout(() => preencher(solic, 'sPosto', eu));
+$('fTroca').onreset = () => setTimeout(() => { preencher(solic, 'sPosto', eu); rotuloPaga(); });
 
 function mostrarHistorico() {
   const todas = new Map(partes.flat().map(t => [t.id, t]));
@@ -53,14 +57,14 @@ function mostrarHistorico() {
     const bloco = document.createElement('details'), titulo = document.createElement('summary');
     const icone = { Aprovada: '✅', Recusada: '❌' }[t.status] || '⏳';
     bloco.className = t.status;
-    titulo.textContent = `${icone} ${t.status.toUpperCase()} - troca em ${dataBr(t.tData)} - ${t.sNome} / ${t.tNome}`;
+    titulo.textContent = `${icone} ${t.status.toUpperCase()} - preciso em ${dataBr(t.sData)} - ${t.sNome} / ${t.tNome}`;
     bloco.append(titulo, ...[
       ['Protocolo', t.id], ['Registrada em', hora(t.criado)], ['Status', t.status + quemAnalisou(t)],
       ['Analisada em', hora(t.analisadoEm) || '-'],
       ['Solicitante', `${t.sNome} (matrícula ${t.sMat})`], ['Posto do solicitante', t.sPosto],
-      ['Motivo', t.motivo], ['Data da solicitação', dataBr(t.sData)], ['Supervisor', t.sSup === t.tSup ? t.sSup : t.sSup + ' / ' + t.tSup],
+      ['Motivo', t.motivo], ['Data em que preciso da troca', dataBr(t.sData)], ['Supervisor', t.sSup === t.tSup ? t.sSup : t.sSup + ' / ' + t.tSup],
       ['Quem fará a troca', `${t.tNome} (RE ${t.tRe})`], ['Posto', t.tPosto],
-      ['Data da troca', dataBr(t.tData)]
+      [`Data em que ${t.tNome} vai pagar a troca`, dataBr(t.tData)]
     ].map(([k, v]) => { const p = document.createElement('div'); p.textContent = k + ': ' + v; return p; }));
     return bloco;
   }));
@@ -80,7 +84,7 @@ async function carregar(acesso) {
   opcoes('sSup', simples(L.supervisores));
   opcoes('sMotivo', simples(L.motivos));
   preencher(solic, 'sPosto', eu);
-  $('eu').textContent = `${meu.nome} - matrícula ${meu.mat} - CPF ${meu.cpf} - RE ${meu.re} - ${meu.posto}`;
+  $('eu').textContent = `${meu.nome} - matrícula ${meu.mat} - CPF ***.${meu.cpf.slice(3, 6)}.${meu.cpf.slice(6, 9)}-** - RE ${meu.re} - ${meu.posto}`;
   parar = ['sMat', 'tMat'].map((campo, i) => onSnapshot(
     query(collection(db, 'trocas'), where(campo, '==', eu)),
     s => { partes[i] = s.docs.map(d => ({ ...d.data(), id: d.id })); mostrarHistorico(); },
@@ -93,7 +97,7 @@ $('fLogin').onsubmit = async e => {
     await setPersistence(auth, browserSessionPersistence);
     await signInWithEmailAndPassword(auth, emailDe($('mat').value), $('senha').value);
     $('senha').value = '';
-  } catch (x) { console.error(x); aviso('Matrícula ou senha incorretos, ou sem conexão.', 'erro'); }
+  } catch (x) { console.error(x); aviso(erroLogin(x), 'erro'); }
 };
 $('sair').onclick = () => signOut(auth).then(() => location.reload());
 $('trocarSenha').onclick = async () => {
