@@ -161,11 +161,11 @@ function desenhar() {
       if (await confirmar('Excluir "' + v + '"?')) alterar(d => d[k] = d[k].filter(x => x !== v)).catch(falhou);
     };
   });
-  tabela('tabSol', ['Protocolo', 'Solicitante', 'Precisa em / motivo', 'Quem fará a troca', 'Supervisor', 'Status', ''], trocas.map(t => [
+  tabela('tabSol', ['Protocolo', 'Solicitante', 'Data / motivo', 'Quem fará a troca', 'Supervisor', 'Status', ''], trocas.map(t => [
     t.id,
     `${t.sNome} | Mat. ${t.sMat} | CPF ${cpfDe(t.sMat)} | ${t.sPosto}`,
     `${dataBr(t.sData)} - ${t.motivo}`,
-    `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | Vai pagar em ${dataBr(t.tData)}`,
+    `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | ${dataBr(t.tData)}`,
     t.sSup === t.tSup ? t.sSup : `${t.sSup} / ${t.tSup}`,
     t.analisadoEm ? `${t.status}${quemAnalisou(t)} em ${hora(t.analisadoEm)}` : t.status,
     (t.status === 'Pendente' ? [['Aprovar', 'ok', 'Aprovada'], ['Recusar', 'del', 'Recusada']] : []).map(([rotulo, classe, status]) =>
@@ -241,8 +241,8 @@ $('impCsv').onchange = async e => {
 };
 
 $('csvSol').onclick = () => {
-  const cab = ['Protocolo', 'Registrado em', 'Status', 'Matricula', 'Nome', 'CPF', 'Posto', 'Motivo', 'Data em que precisa da troca',
-    'Supervisor', 'Substituto', 'RE', 'Posto substituto', 'Data em que o substituto vai pagar', 'Analisado por', 'Analisado em'];
+  const cab = ['Protocolo', 'Registrado em', 'Status', 'Matricula', 'Nome', 'CPF', 'Posto', 'Motivo', 'Data solicitada',
+    'Supervisor', 'Substituto', 'RE', 'Posto substituto', 'Data da troca', 'Analisado por', 'Analisado em'];
   const linhas = trocas.map(t => [t.id, hora(t.criado), t.status, t.sMat, t.sNome, cpfDe(t.sMat), t.sPosto, t.motivo, dataBr(t.sData),
     t.sSup, t.tNome, t.tRe, t.tPosto, dataBr(t.tData), t.analisadoPor, hora(t.analisadoEm)]);
   baixar('trocas.csv', [cab, ...linhas]);

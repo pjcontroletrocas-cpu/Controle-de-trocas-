@@ -14,10 +14,6 @@ function preencher(ids, posto, mat) {
   const c = achar(mat);
   ids.forEach(i => $(i).value = c ? c.mat : '');
   $(posto).value = c ? c.posto : '';
-  if (posto === 'tPosto') rotuloPaga(c?.nome);
-}
-function rotuloPaga(nome) {
-  $('rotuloPaga').textContent = `Data em que ${nome || 'o colaborador'} vai pagar a troca`;
 }
 const solic = ['sMat', 'sNome', 'sCpf'], subst = ['tNome', 'tRe'];
 solic.forEach(i => $(i).onchange = e => preencher(solic, 'sPosto', e.target.value));
@@ -48,7 +44,7 @@ $('fTroca').onsubmit = async e => {
   botao.disabled = false;
 };
 
-$('fTroca').onreset = () => setTimeout(() => { preencher(solic, 'sPosto', eu); rotuloPaga(); });
+$('fTroca').onreset = () => setTimeout(() => preencher(solic, 'sPosto', eu));
 
 function mostrarHistorico() {
   const todas = new Map(partes.flat().map(t => [t.id, t]));
@@ -57,14 +53,14 @@ function mostrarHistorico() {
     const bloco = document.createElement('details'), titulo = document.createElement('summary');
     const icone = { Aprovada: '✅', Recusada: '❌' }[t.status] || '⏳';
     bloco.className = t.status;
-    titulo.textContent = `${icone} ${t.status.toUpperCase()} - preciso em ${dataBr(t.sData)} - ${t.sNome} / ${t.tNome}`;
+    titulo.textContent = `${icone} ${t.status.toUpperCase()} - troca em ${dataBr(t.tData)} - ${t.sNome} / ${t.tNome}`;
     bloco.append(titulo, ...[
       ['Protocolo', t.id], ['Registrada em', hora(t.criado)], ['Status', t.status + quemAnalisou(t)],
       ['Analisada em', hora(t.analisadoEm) || '-'],
       ['Solicitante', `${t.sNome} (matrícula ${t.sMat})`], ['Posto do solicitante', t.sPosto],
-      ['Motivo', t.motivo], ['Data em que preciso da troca', dataBr(t.sData)], ['Supervisor', t.sSup === t.tSup ? t.sSup : t.sSup + ' / ' + t.tSup],
+      ['Motivo', t.motivo], ['Data da solicitação', dataBr(t.sData)], ['Supervisor', t.sSup === t.tSup ? t.sSup : t.sSup + ' / ' + t.tSup],
       ['Quem fará a troca', `${t.tNome} (RE ${t.tRe})`], ['Posto', t.tPosto],
-      [`Data em que ${t.tNome} vai pagar a troca`, dataBr(t.tData)]
+      ['Data da troca', dataBr(t.tData)]
     ].map(([k, v]) => { const p = document.createElement('div'); p.textContent = k + ': ' + v; return p; }));
     return bloco;
   }));

@@ -14,7 +14,7 @@ function mostrar(parte) {
 }
 
 function desenhar(trocas) {
-  const cab = ['Solicitante', 'Precisa em / motivo', 'Quem fará a troca', 'Status', ''];
+  const cab = ['Solicitante', 'Data / motivo', 'Quem fará a troca', 'Status', ''];
   // pendentes primeiro, depois as mais recentes
   trocas.sort((a, b) => (b.status === 'Pendente') - (a.status === 'Pendente') || (b.criado?.seconds ?? 0) - (a.criado?.seconds ?? 0));
   const t0 = $('tab');
@@ -35,7 +35,7 @@ function desenhar(trocas) {
       return b;
     });
     [`${t.sNome} | Mat. ${t.sMat} | ${t.sPosto}`, `${dataBr(t.sData)} - ${t.motivo}`,
-      `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | Vai pagar em ${dataBr(t.tData)}`,
+      `${t.tNome} | RE ${t.tRe} | ${t.tPosto} | ${dataBr(t.tData)}`,
       t.analisadoEm ? `${t.status}${quemAnalisou(t)} em ${hora(t.analisadoEm)}` : t.status, botoes
     ].forEach((c, i) => {
       const td = linha.insertCell();
